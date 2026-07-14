@@ -31,7 +31,7 @@ class AuthController extends Controller
 
         $user->save();
 
-        redirect('auth.login');
+        return redirect('/login');
 
     }
 
@@ -48,8 +48,12 @@ class AuthController extends Controller
         ]);
 
         if(Auth::attempt($credentials)){
-            dd('login realizado');
+            return redirect('/dashboard');
         }
-        dd('credencial errada');
+
+        return back()->withErrors([
+            'email' => 'E-mail ou senha incorretos.',
+        ])-> onlyInput('email');
+
     }
 }

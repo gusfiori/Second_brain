@@ -1,3 +1,11 @@
+@if ($errors->any())
+    <div>
+        @foreach ($errors->all() as $error)
+            <p>{{ $error }}</p>
+        @endforeach
+    </div>
+@endif
+
 <form action="/login" method="POST">
     @csrf
 
@@ -16,3 +24,5 @@
 
     <button type="submit">Entrar</button>
 </form>
+
+<a href="/register">Registro</a>
