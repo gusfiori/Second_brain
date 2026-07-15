@@ -1,7 +1,7 @@
 <div>
     <h2>Register</h2>
 
-    <form action="/register" method="POST">
+    <form action="{{ route('register.store') }}" method="POST">
         @csrf
 
         <input type="text"
@@ -32,6 +32,6 @@
 
     </form>
 
-    <a href="/login">Login</a>
+    <a href="{{ route('login') }}">Login</a>
 
 </div>

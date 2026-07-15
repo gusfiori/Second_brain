@@ -6,7 +6,7 @@
     </div>
 @endif
 
-<form action="/login" method="POST">
+<form action="{{ route('login.store') }}" method="POST">
     @csrf
 
     <input
@@ -25,4 +25,4 @@
     <button type="submit">Entrar</button>
 </form>
 
-<a href="/register">Registro</a>
+<a href="{{ route('register') }}">Registro</a>
