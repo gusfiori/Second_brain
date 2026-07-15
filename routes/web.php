@@ -11,18 +11,20 @@ Route::get('/', function () {
     : redirect()->route('login');
 })->name('home');
 
-Route::get('/register', [AuthController::class, 'index'])
-    ->name('register');
+Route::middleware('guest')->group(function () {
+    Route::get('/register', [AuthController::class, 'index'])
+        ->name('register');
 
-Route::post('/register', [AuthController::class, 'create'])
-    ->name('register.store');
+    Route::post('/register', [AuthController::class, 'create'])
+        ->name('register.store');
 
-Route::get('/login', [AuthController::class, 'showLogin'])
-    ->name('login');
+    Route::get('/login', [AuthController::class, 'showLogin'])
+        ->name('login');
 
-Route::post('/login', [AuthController::class, 'login'])
-    ->name('login.store');
+    Route::post('/login', [AuthController::class, 'login'])
+        ->name('login.store');
 
+});
 
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])

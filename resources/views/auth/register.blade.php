@@ -1,37 +1,65 @@
 <div>
-    <h2>Register</h2>
+    <h2>Cadastro</h2>
 
     <form action="{{ route('register.store') }}" method="POST">
         @csrf
 
-        <input type="text"
-            value="{{ old('name') }}"
-            placeholder="name"
-            name="name"
+        <div>
+            <label for="name">Nome</label>
+
+            <input
+                id="name"
+                type="text"
+                name="name"
+                value="{{ old('name') }}"
             >
 
-        <input type="email"
-            value="{{ old('email') }}"
-            placeholder="seuemail@gmail.com"
-            name="email"
+            @error('name')
+                <p>{{ $message }}</p>
+            @enderror
+        </div>
+
+        <div>
+            <label for="email">E-mail</label>
+
+            <input
+                id="email"
+                type="email"
+                name="email"
+                value="{{ old('email') }}"
             >
 
-        <input type="password"
-            placeholder="password"
-            name="password"
+            @error('email')
+                <p>{{ $message }}</p>
+            @enderror
+        </div>
+
+        <div>
+            <label for="password">Senha</label>
+
+            <input
+                id="password"
+                type="password"
+                name="password"
             >
 
-        <input type="password"
-            placeholder="confirm password"
-            name="password_confirmation"
+            @error('password')
+                <p>{{ $message }}</p>
+            @enderror
+        </div>
+
+        <div>
+            <label for="password_confirmation">Confirmar senha</label>
+
+            <input
+                id="password_confirmation"
+                type="password"
+                name="password_confirmation"
             >
+        </div>
 
-        <button type="submit">
-            Cadastrar
-        </button>
-
+        <button type="submit">Cadastrar</button>
     </form>
 
     <a href="{{ route('login') }}">Login</a>
-
 </div>
