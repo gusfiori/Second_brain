@@ -2,10 +2,11 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
 use App\Models\User;
-use Illuminate\Support\Facades\Hash;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Http\RedirectResponse;
 
 class AuthController extends Controller
 {
@@ -20,10 +21,10 @@ class AuthController extends Controller
         $validated = $request->validate([
             'name' => 'string | required | max:255',
             'email' => 'email | required | unique:users,email',
-            'password' => 'required | min:8 | confirmed'
+            'password' => 'required | min:8 | confirmed',
         ]);
 
-        $user = new User();
+        $user = new User;
 
         $user->name = $validated['name'];
         $user->email = $validated['email'];
@@ -31,7 +32,7 @@ class AuthController extends Controller
 
         $user->save();
 
-        redirect('auth.login');
+        return redirect()->route('login');
 
     }
 
@@ -40,16 +41,31 @@ class AuthController extends Controller
         return view('auth.login');
     }
 
-  public function login(Request $request)
+    public function login(Request $request)
     {
         $credentials = $request->validate([
             'email' => 'required|email',
             'password' => 'required',
         ]);
 
-        if(Auth::attempt($credentials)){
-            dd('login realizado');
+        if (Auth::attempt($credentials)) {
+            return redirect()->route('dashboard');
         }
-        dd('credencial errada');
+
+        return back()->withErrors([
+            'email' => 'E-mail ou senha incorretos.',
+        ])->onlyInput('email');
+
+    }
+
+    public function logout(Request $request): RedirectResponse
+    {
+        Auth::logout();
+
+        $request->session()->invalidate();
+
+        $request->session()->regenerateToken();
+
+        return redirect()->route('login');
     }
 }

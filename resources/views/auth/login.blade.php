@@ -1,4 +1,12 @@
-<form action="/login" method="POST">
+@if ($errors->any())
+    <div>
+        @foreach ($errors->all() as $error)
+            <p>{{ $error }}</p>
+        @endforeach
+    </div>
+@endif
+
+<form action="{{ route('login.store') }}" method="POST">
     @csrf
 
     <input
@@ -16,3 +24,5 @@
 
     <button type="submit">Entrar</button>
 </form>
+
+<a href="{{ route('register') }}">Registro</a>
