@@ -2,11 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\LoginRequest;
+use App\Http\Requests\RegisterUserRequest;
 use App\Models\User;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Http\RedirectResponse;
 
 class AuthController extends Controller
 {
@@ -15,22 +16,10 @@ class AuthController extends Controller
         return view('auth.register');
     }
 
-    public function create(Request $request)
+    public function create(RegisterUserRequest $request)
     {
 
-        $validated = $request->validate([
-            'name' => 'string | required | max:255',
-            'email' => 'email | required | unique:users,email',
-            'password' => 'required | min:8 | confirmed',
-        ]);
-
-        $user = new User;
-
-        $user->name = $validated['name'];
-        $user->email = $validated['email'];
-        $user->password = Hash::make($validated['password']);
-
-        $user->save();
+        User::create($request->validated());
 
         return redirect()->route('login');
 
@@ -41,14 +30,13 @@ class AuthController extends Controller
         return view('auth.login');
     }
 
-    public function login(Request $request)
+    public function login(LoginRequest $request)
     {
-        $credentials = $request->validate([
-            'email' => 'required|email',
-            'password' => 'required',
-        ]);
+        $credentials = $request->validated();
 
         if (Auth::attempt($credentials)) {
+            $request->session()->regenerate();
+
             return redirect()->route('dashboard');
         }
 
