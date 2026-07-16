@@ -8,3 +8,7 @@
     <button type="submit">Sair</button>
 
 </form>
+
+<a href="{{ route('notes.create') }}">Criar notas</a>
+
+<a href="{{ route('notes.index') }}">Mostrar notas</a>
