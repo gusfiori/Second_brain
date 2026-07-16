@@ -1,0 +1,229 @@
+<?php
+
+use App\Models\Note;
+use App\Models\User;
+use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+
+uses(LazilyRefreshDatabase::class);
+
+test('guests cannot access notes', function () {
+    $response = $this->get(route('notes.index'));
+
+    $response->assertRedirectToRoute('login');
+});
+
+test('authenticated users can access notes', function () {
+    $user = User::factory()->create();
+
+    $response = $this
+        ->actingAs($user)
+        ->get(route('notes.index'));
+
+    $response->assertSuccessful();
+});
+
+test('users can only see their own notes', function () {
+    $user = User::factory()->create();
+    $otherUser = User::factory()->create();
+
+    $ownNote = Note::factory()->for($user)->create([
+        'title' => 'Minha nota visível',
+    ]);
+
+    $otherNote = Note::factory()->for($otherUser)->create([
+        'title' => 'Nota privada de outro usuário',
+    ]);
+
+    $response = $this
+        ->actingAs($user)
+        ->get(route('notes.index'));
+
+    $response
+        ->assertSuccessful()
+        ->assertSee($ownNote->title)
+        ->assertDontSee($otherNote->title);
+});
+
+test('users can view their own notes', function () {
+    $user = User::factory()->create();
+    $note = Note::factory()->for($user)->create();
+
+    $response = $this
+        ->actingAs($user)
+        ->get(route('notes.show', $note));
+
+    $response
+        ->assertSuccessful()
+        ->assertViewIs('notes.show')
+        ->assertViewHas('note', $note)
+        ->assertSee($note->title)
+        ->assertSee($note->content);
+});
+
+test('users cannot view notes that belong to another user', function () {
+    $user = User::factory()->create();
+    $otherUser = User::factory()->create();
+    $note = Note::factory()->for($otherUser)->create();
+
+    $response = $this
+        ->actingAs($user)
+        ->get(route('notes.show', $note));
+
+    $response->assertForbidden();
+});
+
+test('users can access the edit form for their own notes', function () {
+    $user = User::factory()->create();
+    $note = Note::factory()->for($user)->create();
+
+    $response = $this
+        ->actingAs($user)
+        ->get(route('notes.edit', $note));
+
+    $response
+        ->assertSuccessful()
+        ->assertViewIs('notes.edit')
+        ->assertViewHas('note', $note)
+        ->assertSee($note->title)
+        ->assertSee($note->content);
+});
+
+test('users cannot access the edit form for another users note', function () {
+    $user = User::factory()->create();
+    $otherUser = User::factory()->create();
+    $note = Note::factory()->for($otherUser)->create();
+
+    $response = $this
+        ->actingAs($user)
+        ->get(route('notes.edit', $note));
+
+    $response->assertForbidden();
+});
+
+test('users can update their own notes', function () {
+    $user = User::factory()->create();
+    $note = Note::factory()->for($user)->create();
+
+    $response = $this
+        ->actingAs($user)
+        ->put(route('notes.update', $note), [
+            'title' => 'Título atualizado',
+            'content' => 'Conteúdo atualizado.',
+        ]);
+
+    $response
+        ->assertRedirectToRoute('notes.show', $note)
+        ->assertSessionHas('success', 'Nota atualizada com sucesso');
+
+    $note->refresh();
+
+    expect($note->title)->toBe('Título atualizado')
+        ->and($note->content)->toBe('Conteúdo atualizado.')
+        ->and($note->user_id)->toBe($user->id);
+});
+
+test('users cannot update notes that belong to another user', function () {
+    $user = User::factory()->create();
+    $otherUser = User::factory()->create();
+    $note = Note::factory()->for($otherUser)->create([
+        'title' => 'Título original',
+        'content' => 'Conteúdo original.',
+    ]);
+
+    $response = $this
+        ->actingAs($user)
+        ->put(route('notes.update', $note), [
+            'title' => 'Alteração indevida',
+            'content' => 'Este conteúdo não pode ser salvo.',
+        ]);
+
+    $response->assertForbidden();
+
+    $note->refresh();
+
+    expect($note->title)->toBe('Título original')
+        ->and($note->content)->toBe('Conteúdo original.');
+});
+
+test('title and content are required to update a note', function () {
+    $user = User::factory()->create();
+    $note = Note::factory()->for($user)->create([
+        'title' => 'Título original',
+        'content' => 'Conteúdo original.',
+    ]);
+
+    $response = $this
+        ->actingAs($user)
+        ->put(route('notes.update', $note), []);
+
+    $response->assertInvalid(['title', 'content']);
+
+    $note->refresh();
+
+    expect($note->title)->toBe('Título original')
+        ->and($note->content)->toBe('Conteúdo original.');
+});
+
+test('users can delete their own notes', function () {
+    $user = User::factory()->create();
+    $note = Note::factory()->for($user)->create();
+
+    $response = $this
+        ->actingAs($user)
+        ->delete(route('notes.destroy', $note));
+
+    $response
+        ->assertRedirectToRoute('notes.index')
+        ->assertSessionHas('success', 'Nota excluída com sucesso');
+
+    $this->assertModelMissing($note);
+});
+
+test('users cannot delete notes that belong to another user', function () {
+    $user = User::factory()->create();
+    $otherUser = User::factory()->create();
+    $note = Note::factory()->for($otherUser)->create();
+
+    $response = $this
+        ->actingAs($user)
+        ->delete(route('notes.destroy', $note));
+
+    $response->assertForbidden();
+
+    $this->assertModelExists($note);
+});
+
+test('authenticated users can create notes', function () {
+    $user = User::factory()->create();
+
+    $response = $this
+        ->actingAs($user)
+        ->post(route('notes.store'), [
+            'title' => 'Aprendendo Laravel',
+            'content' => 'Estou aprendendo a testar a criação de notas.',
+        ]);
+
+    $response
+        ->assertRedirectToRoute('notes.index')
+        ->assertSessionHas('success', 'Nota criada com sucesso');
+
+    $note = $user->notes()->sole();
+
+    $this->assertModelExists($note);
+
+    expect($note->title)->toBe('Aprendendo Laravel')
+        ->and($note->content)->toBe('Estou aprendendo a testar a criação de notas.')
+        ->and($note->user_id)->toBe($user->id);
+});
+
+test('title and content are required to create a note', function () {
+    $user = User::factory()->create();
+
+    $response = $this
+        ->actingAs($user)
+        ->post(route('notes.store'), []);
+
+    $response->assertInvalid(['title', 'content']);
+
+    expect($user->notes()->count())->toBe(0);
+});
