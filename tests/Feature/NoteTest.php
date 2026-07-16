@@ -227,3 +227,74 @@ test('title and content are required to create a note', function () {
 
     expect($user->notes()->count())->toBe(0);
 });
+
+test('users can search their notes by title or content', function () {
+    $user = User::factory()->create();
+
+    $titleMatch = Note::factory()->for($user)->create([
+        'title' => 'Aprendendo Laravel',
+        'content' => 'Estudo sobre frameworks.',
+    ]);
+
+    $contentMatch = Note::factory()->for($user)->create([
+        'title' => 'Consultas com Eloquent',
+        'content' => 'Este conteúdo também menciona Laravel.',
+    ]);
+
+    $unmatchedNote = Note::factory()->for($user)->create([
+        'title' => 'Estudando CSS',
+        'content' => 'Anotações sobre estilos.',
+    ]);
+
+    $response = $this
+        ->actingAs($user)
+        ->get(route('notes.index', ['search' => 'laravel']));
+
+    $response
+        ->assertSuccessful()
+        ->assertSee($titleMatch->title)
+        ->assertSee($contentMatch->title)
+        ->assertDontSee($unmatchedNote->title);
+});
+
+test('note search remains scoped to the authenticated user', function () {
+    $user = User::factory()->create();
+    $otherUser = User::factory()->create();
+
+    $ownNote = Note::factory()->for($user)->create([
+        'title' => 'Minha nota sobre Laravel',
+    ]);
+
+    $otherUsersNote = Note::factory()->for($otherUser)->create([
+        'title' => 'Nota de outro usuário',
+        'content' => 'Conteúdo privado sobre Laravel.',
+    ]);
+
+    $response = $this
+        ->actingAs($user)
+        ->get(route('notes.index', ['search' => 'laravel']));
+
+    $response
+        ->assertSuccessful()
+        ->assertSee($ownNote->title)
+        ->assertDontSee($otherUsersNote->title);
+});
+
+test('note search is preserved in pagination links', function () {
+    $user = User::factory()->create();
+
+    Note::factory()
+        ->count(11)
+        ->for($user)
+        ->create([
+            'title' => 'Nota sobre Laravel',
+        ]);
+
+    $response = $this
+        ->actingAs($user)
+        ->get(route('notes.index', ['search' => 'laravel']));
+
+    $response
+        ->assertSuccessful()
+        ->assertSee('search=laravel&amp;page=2', false);
+});

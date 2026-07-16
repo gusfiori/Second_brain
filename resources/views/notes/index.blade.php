@@ -3,16 +3,43 @@
 @section('title', 'Minhas notas | Second Brain')
 
 @section('content')
-    <div class="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-            <p class="mb-2 text-sm font-semibold text-indigo-600">Sua biblioteca</p>
-            <h1 class="text-3xl font-bold tracking-tight text-slate-900">Minhas notas</h1>
-            <p class="mt-2 text-slate-500">Todas as ideias que você guardou até agora.</p>
+    <div class="mb-8">
+        <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+                <p class="mb-2 text-sm font-semibold text-indigo-600">Sua biblioteca</p>
+                <h1 class="text-3xl font-bold tracking-tight text-slate-900">Minhas notas</h1>
+                <p class="mt-2 text-slate-500">Todas as ideias que você guardou até agora.</p>
+            </div>
+
+            <a href="{{ route('notes.create') }}" class="inline-flex items-center justify-center rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700 focus:outline-none focus:ring-3 focus:ring-indigo-200">
+                Nova nota
+            </a>
         </div>
 
-        <a href="{{ route('notes.create') }}" class="inline-flex items-center justify-center rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700 focus:outline-none focus:ring-3 focus:ring-indigo-200">
-            Nova nota
-        </a>
+        <form action="{{ route('notes.index') }}" method="GET" class="mt-6 flex max-w-2xl flex-col gap-3 sm:flex-row">
+            <label for="search" class="sr-only">Buscar notas</label>
+
+            <input
+                id="search"
+                type="search"
+                name="search"
+                value="{{ request('search') }}"
+                placeholder="Buscar por título ou conteúdo"
+                class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:ring-3 focus:ring-indigo-100"
+            >
+
+            <div class="flex gap-3">
+                <button type="submit" class="cursor-pointer rounded-lg bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-700 focus:outline-none focus:ring-3 focus:ring-slate-200">
+                    Buscar
+                </button>
+
+                @if (request()->filled('search'))
+                    <a href="{{ route('notes.index') }}" class="inline-flex items-center rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:border-slate-400 hover:text-slate-900">
+                        Limpar
+                    </a>
+                @endif
+            </div>
+        </form>
     </div>
 
     @session('success')
