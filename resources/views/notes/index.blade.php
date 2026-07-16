@@ -10,7 +10,11 @@
 
     @forelse ($notes as $note)
         <article>
-            <h2>{{ $note->title }}</h2>
+            <h2>
+                <a href="{{ route('notes.show', $note) }}">
+                    {{ $note->title }}
+                </a>
+            </h2>
 
             <p>{{ $note->content }}</p>
 

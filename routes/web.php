@@ -35,5 +35,5 @@ Route::middleware('auth')->group(function () {
         ->name('logout');
 
     Route::resource('notes', NoteController::class)
-        ->only(['index', 'create', 'store']);
+        ->only(['index', 'create', 'store', 'show', 'update', 'edit', 'destroy']);
 });
