@@ -40,6 +40,14 @@
                 @endif
             </div>
         </form>
+
+        @if (request()->filled('search'))
+            <p class="mt-3 text-sm text-slate-500">
+                <span class="font-semibold text-slate-700">{{ $notes->total() }}</span>
+                {{ $notes->total() === 1 ? 'resultado encontrado' : 'resultados encontrados' }}
+                para “<span class="font-medium text-slate-700">{{ request('search') }}</span>”
+            </p>
+        @endif
     </div>
 
     @session('success')
@@ -68,11 +76,21 @@
             </article>
         @empty
             <div class="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center md:col-span-2 lg:col-span-3">
-                <h2 class="text-lg font-semibold text-slate-900">Nenhuma nota por aqui</h2>
-                <p class="mt-2 text-sm text-slate-500">Crie sua primeira nota para começar seu Second Brain.</p>
-                <a href="{{ route('notes.create') }}" class="mt-5 inline-flex rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700">
-                    Criar primeira nota
-                </a>
+                @if (request()->filled('search'))
+                    <h2 class="text-lg font-semibold text-slate-900">Nenhuma nota encontrada</h2>
+                    <p class="mt-2 text-sm text-slate-500">
+                        Não encontramos resultados para “{{ request('search') }}”. Tente buscar por outro termo.
+                    </p>
+                    <a href="{{ route('notes.index') }}" class="mt-5 inline-flex rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:border-slate-400 hover:text-slate-900">
+                        Limpar pesquisa
+                    </a>
+                @else
+                    <h2 class="text-lg font-semibold text-slate-900">Nenhuma nota por aqui</h2>
+                    <p class="mt-2 text-sm text-slate-500">Crie sua primeira nota para começar seu Second Brain.</p>
+                    <a href="{{ route('notes.create') }}" class="mt-5 inline-flex rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700">
+                        Criar primeira nota
+                    </a>
+                @endif
             </div>
         @endforelse
     </div>

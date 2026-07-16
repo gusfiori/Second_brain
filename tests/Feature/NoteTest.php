@@ -252,9 +252,45 @@ test('users can search their notes by title or content', function () {
 
     $response
         ->assertSuccessful()
+        ->assertViewHas('notes', fn ($notes): bool => $notes->total() === 2)
+        ->assertSee('resultados encontrados')
         ->assertSee($titleMatch->title)
         ->assertSee($contentMatch->title)
         ->assertDontSee($unmatchedNote->title);
+});
+
+test('users see a specific empty state when search has no results', function () {
+    $user = User::factory()->create();
+
+    Note::factory()->for($user)->create([
+        'title' => 'Estudando Laravel',
+    ]);
+
+    $response = $this
+        ->actingAs($user)
+        ->get(route('notes.index', ['search' => 'react']));
+
+    $response
+        ->assertSuccessful()
+        ->assertViewHas('notes', fn ($notes): bool => $notes->total() === 0)
+        ->assertSee('resultados encontrados')
+        ->assertSee('Nenhuma nota encontrada')
+        ->assertSee('Não encontramos resultados para “react”.')
+        ->assertDontSee('Crie sua primeira nota para começar seu Second Brain.');
+});
+
+test('users without notes see the first note empty state', function () {
+    $user = User::factory()->create();
+
+    $response = $this
+        ->actingAs($user)
+        ->get(route('notes.index'));
+
+    $response
+        ->assertSuccessful()
+        ->assertSee('Nenhuma nota por aqui')
+        ->assertSee('Crie sua primeira nota para começar seu Second Brain.')
+        ->assertDontSee('Nenhuma nota encontrada');
 });
 
 test('note search remains scoped to the authenticated user', function () {
