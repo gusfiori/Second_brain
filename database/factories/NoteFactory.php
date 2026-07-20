@@ -24,4 +24,14 @@ class NoteFactory extends Factory
             'content' => fake()->paragraphs(3, true),
         ];
     }
+
+    /**
+     * Indicate that the note is pinned.
+     */
+    public function pinned(): static
+    {
+        return $this->state(fn (array $attributes): array => [
+            'is_pinned' => true,
+        ]);
+    }
 }

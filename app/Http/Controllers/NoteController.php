@@ -28,6 +28,7 @@ class NoteController extends Controller
         }
 
         $notes = $notesQuery
+            ->orderByDesc('is_pinned')
             ->latest()
             ->paginate(10)
             ->withQueryString();
@@ -94,6 +95,26 @@ class NoteController extends Controller
         return redirect()
             ->route('notes.show', $note)
             ->with('success', 'Nota atualizada com sucesso');
+    }
+
+    /**
+     * Toggle the pinned state of the specified note.
+     */
+    public function togglePin(Note $note): RedirectResponse
+    {
+        Gate::authorize('update', $note);
+
+        $note->is_pinned = ! $note->is_pinned;
+        $note->save();
+
+        return redirect()
+            ->route('notes.index')
+            ->with(
+                'success',
+                $note->is_pinned
+                    ? 'Nota fixada com sucesso'
+                    : 'Nota desafixada com sucesso'
+            );
     }
 
     /**
