@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreNoteRequest;
 use App\Http\Requests\UpdateNoteRequest;
 use App\Models\Note;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -12,24 +13,30 @@ use Illuminate\View\View;
 
 class NoteController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
     public function index(Request $request): View
     {
-        $notes = $request->user()
-            ->notes()
+        $search = $request->string('search')->trim()->toString();
+
+        $notesQuery = $request->user()->notes();
+
+        if ($search !== '') {
+            $notesQuery->where(function (Builder $query) use ($search): void {
+                $query
+                    ->whereLike('title', "%{$search}%")
+                    ->orWhereLike('content', "%{$search}%");
+            });
+        }
+
+        $notes = $notesQuery
             ->latest()
-            ->paginate(10);
+            ->paginate(10)
+            ->withQueryString();
 
         return view('notes.index', [
             'notes' => $notes,
         ]);
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
     public function create(): View
     {
         return view('notes.create');

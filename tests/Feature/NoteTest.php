@@ -227,3 +227,110 @@ test('title and content are required to create a note', function () {
 
     expect($user->notes()->count())->toBe(0);
 });
+
+test('users can search their notes by title or content', function () {
+    $user = User::factory()->create();
+
+    $titleMatch = Note::factory()->for($user)->create([
+        'title' => 'Aprendendo Laravel',
+        'content' => 'Estudo sobre frameworks.',
+    ]);
+
+    $contentMatch = Note::factory()->for($user)->create([
+        'title' => 'Consultas com Eloquent',
+        'content' => 'Este conteúdo também menciona Laravel.',
+    ]);
+
+    $unmatchedNote = Note::factory()->for($user)->create([
+        'title' => 'Estudando CSS',
+        'content' => 'Anotações sobre estilos.',
+    ]);
+
+    $response = $this
+        ->actingAs($user)
+        ->get(route('notes.index', ['search' => 'laravel']));
+
+    $response
+        ->assertSuccessful()
+        ->assertViewHas('notes', fn ($notes): bool => $notes->total() === 2)
+        ->assertSee('resultados encontrados')
+        ->assertSee($titleMatch->title)
+        ->assertSee($contentMatch->title)
+        ->assertDontSee($unmatchedNote->title);
+});
+
+test('users see a specific empty state when search has no results', function () {
+    $user = User::factory()->create();
+
+    Note::factory()->for($user)->create([
+        'title' => 'Estudando Laravel',
+    ]);
+
+    $response = $this
+        ->actingAs($user)
+        ->get(route('notes.index', ['search' => 'react']));
+
+    $response
+        ->assertSuccessful()
+        ->assertViewHas('notes', fn ($notes): bool => $notes->total() === 0)
+        ->assertSee('resultados encontrados')
+        ->assertSee('Nenhuma nota encontrada')
+        ->assertSee('Não encontramos resultados para “react”.')
+        ->assertDontSee('Crie sua primeira nota para começar seu Second Brain.');
+});
+
+test('users without notes see the first note empty state', function () {
+    $user = User::factory()->create();
+
+    $response = $this
+        ->actingAs($user)
+        ->get(route('notes.index'));
+
+    $response
+        ->assertSuccessful()
+        ->assertSee('Nenhuma nota por aqui')
+        ->assertSee('Crie sua primeira nota para começar seu Second Brain.')
+        ->assertDontSee('Nenhuma nota encontrada');
+});
+
+test('note search remains scoped to the authenticated user', function () {
+    $user = User::factory()->create();
+    $otherUser = User::factory()->create();
+
+    $ownNote = Note::factory()->for($user)->create([
+        'title' => 'Minha nota sobre Laravel',
+    ]);
+
+    $otherUsersNote = Note::factory()->for($otherUser)->create([
+        'title' => 'Nota de outro usuário',
+        'content' => 'Conteúdo privado sobre Laravel.',
+    ]);
+
+    $response = $this
+        ->actingAs($user)
+        ->get(route('notes.index', ['search' => 'laravel']));
+
+    $response
+        ->assertSuccessful()
+        ->assertSee($ownNote->title)
+        ->assertDontSee($otherUsersNote->title);
+});
+
+test('note search is preserved in pagination links', function () {
+    $user = User::factory()->create();
+
+    Note::factory()
+        ->count(11)
+        ->for($user)
+        ->create([
+            'title' => 'Nota sobre Laravel',
+        ]);
+
+    $response = $this
+        ->actingAs($user)
+        ->get(route('notes.index', ['search' => 'laravel']));
+
+    $response
+        ->assertSuccessful()
+        ->assertSee('search=laravel&amp;page=2', false);
+});
