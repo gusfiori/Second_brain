@@ -14,6 +14,17 @@ class Note extends Model
     /** @use HasFactory<NoteFactory> */
     use HasFactory;
 
+    protected $attributes = [
+        'is_pinned' => false,
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'is_pinned' => 'boolean',
+        ];
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

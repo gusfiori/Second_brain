@@ -34,6 +34,9 @@ Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])
         ->name('logout');
 
+    Route::patch('/notes/{note}/pin', [NoteController::class, 'togglePin'])
+        ->name('notes.toggle-pin');
+
     Route::resource('notes', NoteController::class)
         ->only(['index', 'create', 'store', 'show', 'update', 'edit', 'destroy']);
 });

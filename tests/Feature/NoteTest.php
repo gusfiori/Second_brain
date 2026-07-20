@@ -334,3 +334,82 @@ test('note search is preserved in pagination links', function () {
         ->assertSuccessful()
         ->assertSee('search=laravel&amp;page=2', false);
 });
+
+test('guests cannot toggle a notes pinned state', function () {
+    $note = Note::factory()->create();
+
+    $response = $this->patch(route('notes.toggle-pin', $note));
+
+    $response->assertRedirectToRoute('login');
+
+    expect($note->fresh()->is_pinned)->toBeFalse();
+});
+
+test('users can pin their own notes', function () {
+    $user = User::factory()->create();
+    $note = Note::factory()->for($user)->create();
+
+    $response = $this
+        ->actingAs($user)
+        ->patch(route('notes.toggle-pin', $note));
+
+    $response
+        ->assertRedirectToRoute('notes.index')
+        ->assertSessionHas('success', 'Nota fixada com sucesso');
+
+    expect($note->fresh()->is_pinned)->toBeTrue();
+});
+
+test('users can unpin their own notes', function () {
+    $user = User::factory()->create();
+    $note = Note::factory()->pinned()->for($user)->create();
+
+    $response = $this
+        ->actingAs($user)
+        ->patch(route('notes.toggle-pin', $note));
+
+    $response
+        ->assertRedirectToRoute('notes.index')
+        ->assertSessionHas('success', 'Nota desafixada com sucesso');
+
+    expect($note->fresh()->is_pinned)->toBeFalse();
+});
+
+test('users cannot toggle another users notes pinned state', function () {
+    $user = User::factory()->create();
+    $otherUser = User::factory()->create();
+    $note = Note::factory()->for($otherUser)->create();
+
+    $response = $this
+        ->actingAs($user)
+        ->patch(route('notes.toggle-pin', $note));
+
+    $response->assertForbidden();
+
+    expect($note->fresh()->is_pinned)->toBeFalse();
+});
+
+test('pinned notes are listed before unpinned notes', function () {
+    $user = User::factory()->create();
+
+    $unpinnedNote = Note::factory()->for($user)->create([
+        'title' => 'Nota normal mais recente',
+        'created_at' => now(),
+    ]);
+
+    $pinnedNote = Note::factory()->pinned()->for($user)->create([
+        'title' => 'Nota fixada mais antiga',
+        'created_at' => now()->subDay(),
+    ]);
+
+    $response = $this
+        ->actingAs($user)
+        ->get(route('notes.index'));
+
+    $response
+        ->assertSuccessful()
+        ->assertSeeTextInOrder([
+            $pinnedNote->title,
+            $unpinnedNote->title,
+        ]);
+});

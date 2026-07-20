@@ -59,11 +59,37 @@
     <div class="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
         @forelse ($notes as $note)
             <article class="flex min-h-56 flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-md">
-                <h2 class="text-lg font-bold text-slate-900">
-                    <a href="{{ route('notes.show', $note) }}" class="transition hover:text-indigo-600">
-                        {{ $note->title }}
-                    </a>
-                </h2>
+                <div class="flex items-start justify-between gap-4">
+                    <div class="min-w-0">
+                        @if ($note->is_pinned)
+                            <span class="mb-2 inline-flex rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700">
+                                Nota fixada
+                            </span>
+                        @endif
+
+                        <h2 class="text-lg font-bold text-slate-900">
+                            <a href="{{ route('notes.show', $note) }}" class="transition hover:text-indigo-600">
+                                {{ $note->title }}
+                            </a>
+                        </h2>
+                    </div>
+
+                    <form
+                        action="{{ route('notes.toggle-pin', $note) }}"
+                        method="POST"
+                        class="shrink-0"
+                    >
+                        @csrf
+                        @method('PATCH')
+
+                        <button
+                            type="submit"
+                            class="cursor-pointer rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700 focus:outline-none focus:ring-3 focus:ring-indigo-100"
+                        >
+                            {{ $note->is_pinned ? 'Desafixar' : 'Fixar' }}
+                        </button>
+                    </form>
+                </div>
 
                 <p class="mt-3 line-clamp-4 whitespace-pre-line text-sm leading-6 text-slate-600">{{ $note->content }}</p>
 
