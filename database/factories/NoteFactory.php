@@ -34,4 +34,14 @@ class NoteFactory extends Factory
             'is_pinned' => true,
         ]);
     }
+
+    /**
+     * Indicate that the note is archived.
+     */
+    public function archived(): static
+    {
+        return $this->state(fn (array $attributes): array => [
+            'archived_at' => now(),
+        ]);
+    }
 }

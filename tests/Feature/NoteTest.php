@@ -413,3 +413,117 @@ test('pinned notes are listed before unpinned notes', function () {
             $unpinnedNote->title,
         ]);
 });
+
+test('guests cannot access archived notes', function () {
+    $response = $this->get(route('notes.archived'));
+
+    $response->assertRedirectToRoute('login');
+});
+
+test('archived notes are not listed with active notes', function () {
+    $user = User::factory()->create();
+
+    $activeNote = Note::factory()->for($user)->create([
+        'title' => 'Nota ativa visível',
+    ]);
+
+    $archivedNote = Note::factory()->archived()->for($user)->create([
+        'title' => 'Nota arquivada escondida',
+    ]);
+
+    $response = $this
+        ->actingAs($user)
+        ->get(route('notes.index'));
+
+    $response
+        ->assertSuccessful()
+        ->assertSee($activeNote->title)
+        ->assertDontSee($archivedNote->title);
+});
+
+test('users can only see their own archived notes', function () {
+    $user = User::factory()->create();
+    $otherUser = User::factory()->create();
+
+    $ownArchivedNote = Note::factory()->archived()->for($user)->create([
+        'title' => 'Minha nota arquivada',
+    ]);
+
+    $ownActiveNote = Note::factory()->for($user)->create([
+        'title' => 'Minha nota ainda ativa',
+    ]);
+
+    $otherUsersArchivedNote = Note::factory()->archived()->for($otherUser)->create([
+        'title' => 'Nota arquivada de outro usuário',
+    ]);
+
+    $response = $this
+        ->actingAs($user)
+        ->get(route('notes.archived'));
+
+    $response
+        ->assertSuccessful()
+        ->assertViewIs('notes.archived')
+        ->assertViewHas('notes', fn ($notes): bool => $notes->total() === 1)
+        ->assertSee($ownArchivedNote->title)
+        ->assertDontSee($ownActiveNote->title)
+        ->assertDontSee($otherUsersArchivedNote->title);
+});
+
+test('users can archive their own notes', function () {
+    $user = User::factory()->create();
+    $note = Note::factory()->for($user)->create();
+
+    $response = $this
+        ->actingAs($user)
+        ->patch(route('notes.archive', $note));
+
+    $response
+        ->assertRedirectToRoute('notes.index')
+        ->assertSessionHas('success', 'Nota arquivada com sucesso');
+
+    expect($note->fresh()->archived_at)->not->toBeNull();
+});
+
+test('users cannot archive notes that belong to another user', function () {
+    $user = User::factory()->create();
+    $otherUser = User::factory()->create();
+    $note = Note::factory()->for($otherUser)->create();
+
+    $response = $this
+        ->actingAs($user)
+        ->patch(route('notes.archive', $note));
+
+    $response->assertForbidden();
+
+    expect($note->fresh()->archived_at)->toBeNull();
+});
+
+test('users can restore their own archived notes', function () {
+    $user = User::factory()->create();
+    $note = Note::factory()->archived()->for($user)->create();
+
+    $response = $this
+        ->actingAs($user)
+        ->patch(route('notes.restore', $note));
+
+    $response
+        ->assertRedirectToRoute('notes.index')
+        ->assertSessionHas('success', 'Nota restaurada com sucesso');
+
+    expect($note->fresh()->archived_at)->toBeNull();
+});
+
+test('users cannot restore archived notes that belong to another user', function () {
+    $user = User::factory()->create();
+    $otherUser = User::factory()->create();
+    $note = Note::factory()->archived()->for($otherUser)->create();
+
+    $response = $this
+        ->actingAs($user)
+        ->patch(route('notes.restore', $note));
+
+    $response->assertForbidden();
+
+    expect($note->fresh()->archived_at)->not->toBeNull();
+});

@@ -17,7 +17,7 @@ class NoteController extends Controller
     {
         $search = $request->string('search')->trim()->toString();
 
-        $notesQuery = $request->user()->notes();
+        $notesQuery = $request->user()->notes()->active();
 
         if ($search !== '') {
             $notesQuery->where(function (Builder $query) use ($search): void {
@@ -34,6 +34,19 @@ class NoteController extends Controller
             ->withQueryString();
 
         return view('notes.index', [
+            'notes' => $notes,
+        ]);
+    }
+
+    public function archived(Request $request): View
+    {
+        $notes = $request->user()
+            ->notes()
+            ->archived()
+            ->latest('archived_at')
+            ->paginate(10);
+
+        return view('notes.archived', [
             'notes' => $notes,
         ]);
     }
@@ -117,9 +130,30 @@ class NoteController extends Controller
             );
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
+    public function archive(Note $note): RedirectResponse
+    {
+        Gate::authorize('update', $note);
+
+        $note->archived_at = now();
+        $note->save();
+
+        return redirect()
+            ->route('notes.index')
+            ->with('success', 'Nota arquivada com sucesso');
+    }
+
+    public function restore(Note $note): RedirectResponse
+    {
+        Gate::authorize('update', $note);
+
+        $note->archived_at = null;
+        $note->save();
+
+        return redirect()
+            ->route('notes.index')
+            ->with('success', 'Nota restaurada com sucesso');
+    }
+
     public function destroy(Note $note): RedirectResponse
     {
         Gate::authorize('delete', $note);
