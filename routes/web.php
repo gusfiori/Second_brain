@@ -37,6 +37,15 @@ Route::middleware('auth')->group(function () {
     Route::patch('/notes/{note}/pin', [NoteController::class, 'togglePin'])
         ->name('notes.toggle-pin');
 
+    Route::get('/notes/archived', [NoteController::class, 'archived'])
+        ->name('notes.archived');
+
+    Route::patch('/notes/{note}/restore', [NoteController::class, 'restore'])
+        ->name('notes.restore');
+
+    Route::patch('/notes/{note}/archive', [NoteController::class, 'archive'])
+        ->name('notes.archive');
+
     Route::resource('notes', NoteController::class)
         ->only(['index', 'create', 'store', 'show', 'update', 'edit', 'destroy']);
 });

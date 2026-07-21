@@ -11,9 +11,15 @@
                 <p class="mt-2 text-slate-500">Todas as ideias que você guardou até agora.</p>
             </div>
 
-            <a href="{{ route('notes.create') }}" class="inline-flex items-center justify-center rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700 focus:outline-none focus:ring-3 focus:ring-indigo-200">
-                Nova nota
-            </a>
+            <div class="flex flex-col gap-3 sm:flex-row">
+                <a href="{{ route('notes.archived') }}" class="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:border-slate-400 hover:text-slate-900 focus:outline-none focus:ring-3 focus:ring-slate-200">
+                    Notas arquivadas
+                </a>
+
+                <a href="{{ route('notes.create') }}" class="inline-flex items-center justify-center rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700 focus:outline-none focus:ring-3 focus:ring-indigo-200">
+                    Nova nota
+                </a>
+            </div>
         </div>
 
         <form action="{{ route('notes.index') }}" method="GET" class="mt-6 flex max-w-2xl flex-col gap-3 sm:flex-row">
@@ -95,9 +101,21 @@
 
                 <div class="mt-auto pt-5">
                     <p class="text-xs text-slate-400">Criada em {{ $note->created_at->format('d/m/Y H:i') }}</p>
-                    <a href="{{ route('notes.show', $note) }}" class="mt-3 inline-block text-sm font-semibold text-indigo-600 hover:text-indigo-700">
-                        Abrir nota
-                    </a>
+
+                    <div class="mt-3 flex items-center justify-between gap-3">
+                        <a href="{{ route('notes.show', $note) }}" class="text-sm font-semibold text-indigo-600 transition hover:text-indigo-700">
+                            Abrir nota
+                        </a>
+
+                        <form action="{{ route('notes.archive', $note) }}" method="POST">
+                            @csrf
+                            @method('PATCH')
+
+                            <button type="submit" class="cursor-pointer rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-700 transition hover:border-amber-300 hover:bg-amber-100 focus:outline-none focus:ring-3 focus:ring-amber-100">
+                                Arquivar
+                            </button>
+                        </form>
+                    </div>
                 </div>
             </article>
         @empty
