@@ -17,7 +17,10 @@ class NoteController extends Controller
     {
         $search = $request->string('search')->trim()->toString();
 
-        $notesQuery = $request->user()->notes()->active();
+        $notesQuery = $request->user()
+            ->notes()
+            ->with('topics')
+            ->active();
 
         if ($search !== '') {
             $notesQuery->where(function (Builder $query) use ($search): void {
@@ -42,6 +45,7 @@ class NoteController extends Controller
     {
         $notes = $request->user()
             ->notes()
+            ->with('topics')
             ->archived()
             ->latest('archived_at')
             ->paginate(10);
@@ -51,9 +55,18 @@ class NoteController extends Controller
         ]);
     }
 
-    public function create(): View
+    public function create(Request $request): View
     {
-        return view('notes.create');
+        Gate::authorize('create', Note::class);
+
+        $topics = $request->user()
+            ->topics()
+            ->orderBy('name')
+            ->get(['id', 'name']);
+
+        return view('notes.create', [
+            'topics' => $topics,
+        ]);
     }
 
     /**
@@ -61,11 +74,16 @@ class NoteController extends Controller
      */
     public function store(StoreNoteRequest $request): RedirectResponse
     {
-        $user = $request->user();
-
         $validated = $request->validated();
 
-        $user->notes()->create($validated);
+        $note = $request->user()
+            ->notes()
+            ->create([
+                'title' => $validated['title'],
+                'content' => $validated['content'],
+            ]);
+
+        $note->topics()->sync($validated['topic_ids'] ?? []);
 
         return redirect()
             ->route('notes.index')
@@ -79,6 +97,8 @@ class NoteController extends Controller
     {
         Gate::authorize('view', $note);
 
+        $note->load('topics');
+
         return view('notes.show', [
             'note' => $note,
         ]);
@@ -87,12 +107,20 @@ class NoteController extends Controller
     /**
      * Show the form for editing the specified resource.
      */
-    public function edit(Note $note): View
+    public function edit(Request $request, Note $note): View
     {
         Gate::authorize('update', $note);
 
+        $note->load('topics');
+
+        $topics = $request->user()
+            ->topics()
+            ->orderBy('name')
+            ->get(['id', 'name']);
+
         return view('notes.edit', [
             'note' => $note,
+            'topics' => $topics,
         ]);
     }
 
@@ -103,11 +131,19 @@ class NoteController extends Controller
         UpdateNoteRequest $request,
         Note $note
     ): RedirectResponse {
-        $note->update($request->validated());
+        $validated = $request->validated();
+
+        $note->update([
+            'title' => $validated['title'],
+            'content' => $validated['content'],
+        ]);
+
+        $note->topics()->sync($validated['topic_ids'] ?? []);
 
         return redirect()
             ->route('notes.show', $note)
             ->with('success', 'Nota atualizada com sucesso');
+
     }
 
     /**

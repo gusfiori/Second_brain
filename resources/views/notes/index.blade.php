@@ -99,6 +99,16 @@
 
                 <p class="mt-3 line-clamp-4 whitespace-pre-line text-sm leading-6 text-slate-600">{{ $note->content }}</p>
 
+                @if ($note->topics->isNotEmpty())
+                    <div class="mt-4 flex flex-wrap gap-2">
+                        @foreach ($note->topics as $topic)
+                            <span class="inline-flex rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700">
+                                #{{ $topic->name }}
+                            </span>
+                        @endforeach
+                    </div>
+                @endif
+
                 <div class="mt-auto pt-5">
                     <p class="text-xs text-slate-400">Criada em {{ $note->created_at->format('d/m/Y H:i') }}</p>
 
