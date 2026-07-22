@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Note;
+use App\Models\Topic;
 use App\Models\User;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 
@@ -58,6 +59,35 @@ test('users can view their own notes', function () {
         ->assertViewHas('note', $note)
         ->assertSee($note->title)
         ->assertSee($note->content);
+});
+
+test('topics associated with notes are displayed on note pages', function () {
+    $user = User::factory()->create();
+    $activeNote = Note::factory()->for($user)->create();
+    $archivedNote = Note::factory()->archived()->for($user)->create();
+    $activeTopic = Topic::factory()->for($user)->create();
+    $archivedTopic = Topic::factory()->for($user)->create();
+
+    $activeNote->topics()->attach($activeTopic);
+    $archivedNote->topics()->attach($archivedTopic);
+
+    $this
+        ->actingAs($user)
+        ->get(route('notes.index'))
+        ->assertSuccessful()
+        ->assertSee($activeTopic->name);
+
+    $this
+        ->actingAs($user)
+        ->get(route('notes.show', $activeNote))
+        ->assertSuccessful()
+        ->assertSee($activeTopic->name);
+
+    $this
+        ->actingAs($user)
+        ->get(route('notes.archived'))
+        ->assertSuccessful()
+        ->assertSee($archivedTopic->name);
 });
 
 test('users cannot view notes that belong to another user', function () {
@@ -120,6 +150,56 @@ test('users can update their own notes', function () {
     expect($note->title)->toBe('Título atualizado')
         ->and($note->content)->toBe('Conteúdo atualizado.')
         ->and($note->user_id)->toBe($user->id);
+});
+
+test('users can update the topics associated with their notes', function () {
+    $user = User::factory()->create();
+    $note = Note::factory()->for($user)->create();
+    $oldTopic = Topic::factory()->for($user)->create();
+    $keptTopic = Topic::factory()->for($user)->create();
+    $newTopic = Topic::factory()->for($user)->create();
+
+    $note->topics()->attach([$oldTopic->id, $keptTopic->id]);
+
+    $response = $this
+        ->actingAs($user)
+        ->put(route('notes.update', $note), [
+            'title' => $note->title,
+            'content' => $note->content,
+            'topic_ids' => [$keptTopic->id, $newTopic->id],
+        ]);
+
+    $response->assertRedirectToRoute('notes.show', $note);
+
+    $associatedTopicIds = $note->topics()
+        ->get()
+        ->modelKeys();
+
+    expect($associatedTopicIds)
+        ->toContain($keptTopic->id, $newTopic->id)
+        ->not->toContain($oldTopic->id);
+});
+
+test('users cannot associate another users topic when updating a note', function () {
+    $user = User::factory()->create();
+    $otherUser = User::factory()->create();
+    $note = Note::factory()->for($user)->create();
+    $ownTopic = Topic::factory()->for($user)->create();
+    $otherUsersTopic = Topic::factory()->for($otherUser)->create();
+
+    $note->topics()->attach($ownTopic);
+
+    $response = $this
+        ->actingAs($user)
+        ->put(route('notes.update', $note), [
+            'title' => $note->title,
+            'content' => $note->content,
+            'topic_ids' => [$otherUsersTopic->id],
+        ]);
+
+    $response->assertInvalid(['topic_ids.0']);
+
+    expect($note->topics()->sole()->is($ownTopic))->toBeTrue();
 });
 
 test('users cannot update notes that belong to another user', function () {
@@ -214,6 +294,47 @@ test('authenticated users can create notes', function () {
     expect($note->title)->toBe('Aprendendo Laravel')
         ->and($note->content)->toBe('Estou aprendendo a testar a criação de notas.')
         ->and($note->user_id)->toBe($user->id);
+});
+
+test('users can create notes with their own topics', function () {
+    $user = User::factory()->create();
+    $firstTopic = Topic::factory()->for($user)->create();
+    $secondTopic = Topic::factory()->for($user)->create();
+
+    $response = $this
+        ->actingAs($user)
+        ->post(route('notes.store'), [
+            'title' => 'Relacionamentos do Laravel',
+            'content' => 'Estudando relacionamentos muitos-para-muitos.',
+            'topic_ids' => [$firstTopic->id, $secondTopic->id],
+        ]);
+
+    $response->assertRedirectToRoute('notes.index');
+
+    $note = $user->notes()->sole();
+
+    expect($note->topics)
+        ->toHaveCount(2)
+        ->and($note->topics->contains($firstTopic))->toBeTrue()
+        ->and($note->topics->contains($secondTopic))->toBeTrue();
+});
+
+test('users cannot create notes with another users topic', function () {
+    $user = User::factory()->create();
+    $otherUser = User::factory()->create();
+    $otherUsersTopic = Topic::factory()->for($otherUser)->create();
+
+    $response = $this
+        ->actingAs($user)
+        ->post(route('notes.store'), [
+            'title' => 'Tentativa inválida',
+            'content' => 'Este tópico não pertence ao usuário.',
+            'topic_ids' => [$otherUsersTopic->id],
+        ]);
+
+    $response->assertInvalid(['topic_ids.0']);
+
+    expect($user->notes()->count())->toBe(0);
 });
 
 test('title and content are required to create a note', function () {

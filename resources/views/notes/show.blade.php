@@ -20,6 +20,16 @@
                     Criada em {{ $note->created_at->format('d/m/Y H:i') }}
                 </p>
                 <h1 class="text-3xl font-bold tracking-tight text-slate-900">{{ $note->title }}</h1>
+
+                @if ($note->topics->isNotEmpty())
+                    <div class="mt-4 flex flex-wrap gap-2">
+                        @foreach ($note->topics as $topic)
+                            <span class="inline-flex rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700">
+                                #{{ $topic->name }}
+                            </span>
+                        @endforeach
+                    </div>
+                @endif
             </header>
 
             <div class="min-h-48 whitespace-pre-line py-8 leading-7 text-slate-700">{{ $note->content }}</div>

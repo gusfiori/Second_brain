@@ -3,6 +3,7 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\NoteController;
+use App\Http\Controllers\TopicController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
@@ -48,4 +49,7 @@ Route::middleware('auth')->group(function () {
 
     Route::resource('notes', NoteController::class)
         ->only(['index', 'create', 'store', 'show', 'update', 'edit', 'destroy']);
+
+    Route::resource('topics', TopicController::class)
+        ->only(['index', 'create', 'store', 'edit', 'update', 'destroy']);
 });

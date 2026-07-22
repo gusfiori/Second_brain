@@ -25,6 +25,10 @@
                             Notas
                         </a>
 
+                        <a href="{{ route('topics.index') }}" class="text-slate-600 transition hover:text-indigo-600">
+                            Tópicos
+                        </a>
+
                         <form action="{{ route('logout') }}" method="POST">
                             @csrf
 

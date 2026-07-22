@@ -53,6 +53,51 @@
                     @enderror
                 </div>
 
+                <div>
+                    <div class="flex items-start justify-between gap-4">
+                        <div>
+                            <p class="text-sm font-medium text-slate-700">Tópicos</p>
+                            <p class="mt-1 text-sm text-slate-500">Selecione os assuntos relacionados a esta nota.</p>
+                        </div>
+
+                        <a href="{{ route('topics.index') }}" class="shrink-0 text-sm font-semibold text-indigo-600 transition hover:text-indigo-700">
+                            Gerenciar tópicos
+                        </a>
+                    </div>
+
+                    @if ($topics->isEmpty())
+                        <div class="mt-3 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4 text-sm text-slate-600">
+                            Você ainda não possui tópicos.
+                            <a href="{{ route('topics.create') }}" class="font-semibold text-indigo-600 transition hover:text-indigo-700">
+                                Criar primeiro tópico
+                            </a>
+                        </div>
+                    @else
+                        <div class="mt-3 grid gap-3 sm:grid-cols-2">
+                            @foreach ($topics as $topic)
+                                <label class="flex cursor-pointer items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 transition hover:border-indigo-300 hover:bg-indigo-50 has-checked:border-indigo-400 has-checked:bg-indigo-50">
+                                    <input
+                                        type="checkbox"
+                                        name="topic_ids[]"
+                                        value="{{ $topic->id }}"
+                                        @checked(in_array($topic->id, (array) old('topic_ids', [])))
+                                        class="size-4 cursor-pointer accent-indigo-600"
+                                    >
+                                    <span class="min-w-0 break-words text-sm font-medium text-slate-700"># {{ $topic->name }}</span>
+                                </label>
+                            @endforeach
+                        </div>
+                    @endif
+
+                    @error('topic_ids')
+                        <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
+                    @enderror
+
+                    @error('topic_ids.*')
+                        <p class="mt-2 text-sm text-red-600">Um dos tópicos selecionados é inválido.</p>
+                    @enderror
+                </div>
+
                 <div class="flex justify-end">
                     <button type="submit" class="cursor-pointer rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700 focus:outline-none focus:ring-3 focus:ring-indigo-200">
                         Salvar nota
